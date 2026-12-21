@@ -16,8 +16,22 @@ public record InvoiceRequest(
         boolean send,
         String wmsOrderNo,
         double leftToPay,
-        List<String> invoiceNumbers
+        List<String> invoiceNumbers,
+        ReceiptReference receipt
 ) {
+
+    /** Kept for callers built before {@code receipt}: their invoices are issued to no receipt. */
+    public InvoiceRequest(InvoiceKind invoiceKind, String orderId, LocalDate sellDate, BillingParty billingParty,
+                          List<InvoicePosition> positions, double paidAmount, String description, int paymentTerms,
+                          boolean splitPaymentsEnabled, boolean send, String wmsOrderNo, double leftToPay,
+                          List<String> invoiceNumbers) {
+        this(invoiceKind, orderId, sellDate, billingParty, positions, paidAmount, description, paymentTerms,
+                splitPaymentsEnabled, send, wmsOrderNo, leftToPay, invoiceNumbers, null);
+    }
+
+    public boolean isIssuedToReceipt() {
+        return receipt != null;
+    }
 
     public static InvoiceBuilder standardInvoice() { return new InvoiceBuilder(); }
     public static AdvanceInvoiceBuilder advanceInvoice() { return new AdvanceInvoiceBuilder(); }
@@ -34,6 +48,7 @@ public record InvoiceRequest(
         private int paymentTerms;
         private boolean splitPaymentsEnabled;
         private boolean send;
+        private ReceiptReference receipt;
 
         public InvoiceBuilder invoiceKind(InvoiceKind invoiceKind) { this.invoiceKind = invoiceKind; return this; }
         public InvoiceBuilder orderId(String orderId) { this.orderId = orderId; return this; }
@@ -45,11 +60,13 @@ public record InvoiceRequest(
         public InvoiceBuilder paymentTerms(int paymentTerms) { this.paymentTerms = paymentTerms; return this; }
         public InvoiceBuilder splitPaymentsEnabled(boolean splitPaymentsEnabled) { this.splitPaymentsEnabled = splitPaymentsEnabled; return this; }
         public InvoiceBuilder send(boolean send) { this.send = send; return this; }
+        /** The receipt that already registered this sale; leave unset for an invoice that is the sale's only document. */
+        public InvoiceBuilder receipt(ReceiptReference receipt) { this.receipt = receipt; return this; }
 
         public InvoiceRequest build() {
             return new InvoiceRequest(invoiceKind, orderId, sellDate, billingParty, positions,
                     paidAmount, description, paymentTerms, splitPaymentsEnabled, send,
-                    null, 0, null);
+                    null, 0, null, receipt);
         }
     }
 
